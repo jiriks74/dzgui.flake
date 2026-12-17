@@ -1,120 +1,146 @@
 {
-  a2s-src,
-  dayzquery-src,
-  dzguiName,
-  dzgui-src,
-  dzguiBranch,
-  dzguiPostInstall,
-  patchVer,
   lib,
-  stdenv,
-  makeWrapper,
-  wrapGAppsHook3,
-  gawk,
-  curl,
+  fetchgit,
+  python313,
+  gtk3,
+  glib,
   gobject-introspection,
-  inetutils,
-  jq,
-  python3,
-  sysctl,
-  wmctrl,
-  xdotool,
-  zenity,
-}:
-stdenv.mkDerivation rec {
-  pname = dzguiName;
-  # Get src and version from the flake
-  # This makes `nix flake update dzgui` work for easier updating
-  src = dzgui-src + "/"; # Flake input is a directory or archive
-  version = "${dzgui-src.rev}-${patchVer}";
+  wrapGAppsHook3,
+  bind,
+  iputils,
+  procps,
+  xdg-utils,
+}: let
+  py = python313.pkgs;
 
-  buildInputs = [
-    gawk
-    curl
-    inetutils
-    jq
-    sysctl
-    wmctrl
-    xdotool
-    zenity
+  version = "7.0.0b32";
 
-    # GUI
-    (python3.withPackages (ps: [ps.pygobject3]))
-  ];
+  # Fetch DZGUI at a release tag together with its git submodules, so the whole
+  # application is pinned by a single revision and hash.
+  dzgui-src = fetchgit {
+    url = "https://github.com/aclist/dzgui";
+    tag = version;
+    hash = "sha256-M1gK3XZ63oetSvcVmaxRbJSDC9cWEelQmHR0QlO4DqQ=";
+  };
 
-  nativeBuildInputs = [
-    makeWrapper
-    wrapGAppsHook3
-    gobject-introspection
-  ];
+  # DZGUI vendors these two libraries as git submodules. Build them as regular
+  # Python packages from their submodule directories.
+  python-a2s = py.buildPythonPackage rec {
+    pname = "python-a2s";
+    version = "1.4.1";
+    format = "setuptools";
 
-  patches = [
-    # ./patches/main/disable_self_management.patch
-    # ./patches/main/disable_branch_switch.patch
-    # ./patches/main/fix_ping.patch
-  ];
+    src = "${dzgui-src}/dzgui/lib/a2s";
 
-  installPhase = ''
-    runHook preInstall
-    mkdir -p $out/bin
-    mkdir -p $out/share/dzgui
+    pythonImportsCheck = ["a2s"];
+  };
 
-    cp -r {dzgui.sh,helpers,images,CHANGELOG.md} $out/share/dzgui
-    cp images/{dzgui,grid.png,hero.png,icon.png,logo.png} $out/share/dzgui
-    mkdir -p $out/share/dzgui/helpers/a2s
-    cp ${a2s-src}/a2s/* $out/share/dzgui/helpers/a2s
-    cp ${dayzquery-src}/dayzquery.py $out/share/dzgui/helpers/a2s
+  dayzquery = py.buildPythonPackage rec {
+    pname = "dayzquery";
+    version = "1.3.1";
+    format = "setuptools";
 
-    for i in 16 24 48 64 96 128 256; do
-      mkdir -p $out/share/icons/hicolor/''${i}x''${i}/apps
-      cp images/icons/''${i}.png $out/share/icons/hicolor/''${i}x''${i}/apps/dzgui.png
-    done
+    src = "${dzgui-src}/dzgui/lib/dayzquery";
 
-    mkdir -p $out/share/applications
-    cat << EOF >> $out/share/applications/${pname}.desktop
-    [Desktop Entry]
-    Version=1.0
-    Type=Application
-    Terminal=false
-    Exec=$out/bin/dzgui
-    Name=$pname
-    Comment=DayZ GUI server browser and frontend for Linux
-    Icon=dzgui
-    Categories=Game
-    EOF
+    dependencies = [python-a2s];
 
-    substituteInPlace $out/share/dzgui/dzgui.sh \
-      --replace-fail '[[ ! -f $share_path/icon.png ]] && freedesktop_dirs' "" \
-      --replace-fail '[[ ! -f "$freedesktop_path/$app_name.desktop" ]] && freedesktop_dirs' "" \
-      --replace-fail "    check_version" "" \
-      --replace-fail 'fetch_helpers > >(pdialog "Checking helper files")' "" \
-      --replace-fail 'source "$config_file"' "source ''\"\$config_file''\"''\nbranch=${dzguiBranch}" \
-      --replace-fail '#CONSTANTS' "#CONSTANTS''\nbranch=${dzguiBranch}" \
-      --replace-fail '="/usr/bin/zenity"' =${zenity}/bin/zenity \
-      --replace-fail '="$HOME/.local/share/$app_name"' "=\"$out/share/dzgui\""
-      # --replace-fail '="$share_path/dzgui.sh"' "=$out/share/dzgui/dzgui.sh" \
-      # --replace-fail '="$share_path/helpers"' "=$out/share/dzgui/helpers"
+    pythonImportsCheck = ["dayzquery"];
+  };
+in
+  py.buildPythonApplication rec {
+    pname = "dzgui";
+    inherit version;
+    pyproject = true;
 
-    substituteInPlace $out/share/dzgui/helpers/funcs \
-      --replace-fail '="/usr/bin/zenity"' =${zenity}/bin/zenity \
-      --replace-fail '="$HOME/.local/share/$app_name"' =$out/share/dzgui
+    src = dzgui-src;
 
-    substituteInPlace $out/share/dzgui/helpers/lan \
-      --replace-fail '="$HOME/.local/share/dzgui/helpers/query_v2.py"' =$out/share/dzgui/helpers/query_v2.py
+    build-system = with py; [
+      setuptools
+      setuptools-scm
+    ];
 
-    substituteInPlace $out/share/dzgui/helpers/ui.py \
-      --replace-fail "RowType.TGL_BRANCH," ""
+    # Upstream pins exact versions; nixpkgs provides compatible newer ones.
+    pythonRelaxDeps = [
+      "PyGObject"
+      "packaging"
+      "psutil"
+      "requests"
+      "vdf"
+    ];
 
-    ln -s $out/share/dzgui/dzgui.sh $out/bin/dzgui
+    dependencies = with py; [
+      pygobject3
+      packaging
+      psutil
+      requests
+      vdf
+      python-a2s
+      dayzquery
+    ];
 
-    runHook postInstall
-  '';
+    nativeBuildInputs = [
+      wrapGAppsHook3
+      gobject-introspection
+    ];
 
-  postInstall = dzguiPostInstall;
+    buildInputs = [
+      gtk3
+      glib # provides libgirepository-2.0
+    ];
 
-  preFixup = ''
-    gappsWrapperArgs+=(
-      --prefix PATH ':' ${lib.makeBinPath buildInputs}
-    )
-  '';
-}
+    # DZGUI can update itself by downloading its own release tarball. That is not
+    # appropriate for a package managed by Nix, so disable it.
+    postPatch = ''
+          substituteInPlace dzgui/const/update.py \
+            --replace-fail "ALLOW_UPDATES = True" "ALLOW_UPDATES = False"
+
+          # The submodules are installed as separate Python packages; do not ship
+          # a second copy of them inside dzgui.
+          rm -rf dzgui/lib/a2s dzgui/lib/dayzquery
+
+          # NixOS does not provide /usr/bin, so call these tools from PATH
+          # (the wrapper adds them to PATH).
+          for file in $(grep -rl '"/usr/bin/' dzgui); do
+            substituteInPlace "$file" --replace-fail '"/usr/bin/' '"'
+          done
+
+          # find_library() only looks at ldconfig/gcc/ld, none of which see the Nix
+          # store. Try loading the library directly (LD_LIBRARY_PATH is set in the
+          # wrapper) and keep the original probe as a fallback.
+          substituteInPlace dzgui/init/libgi.py \
+            --replace-fail 'from ctypes.util import find_library' 'from ctypes import CDLL
+      from ctypes.util import find_library' \
+            --replace-fail '    return bool(find_library("girepository-2.0"))' '    try:
+              CDLL("libgirepository-2.0.so")
+          except OSError:
+              return bool(find_library("girepository-2.0"))
+          return True'
+    '';
+
+    preFixup = ''
+      gappsWrapperArgs+=(
+        # libgirepository-2.0 is loaded at runtime with ctypes.find_library.
+        --prefix LD_LIBRARY_PATH ':' ${lib.makeLibraryPath [glib]}
+        --prefix PATH ':' ${lib.makeBinPath [
+        bind
+        iputils
+        procps
+        xdg-utils
+      ]}
+      )
+    '';
+
+    # The test suite needs a display server, Steam and network access.
+    doCheck = false;
+
+    pythonImportsCheck = ["dzgui"];
+
+    meta = {
+      description = "DayZ server browser and mod manager for Linux";
+      homepage = "https://github.com/aclist/dzgui";
+      changelog = "https://github.com/aclist/dzgui/blob/${version}/CHANGELOG.md";
+      license = lib.licenses.gpl3Plus;
+      platforms = lib.platforms.linux;
+      mainProgram = "dzgui";
+    };
+  }

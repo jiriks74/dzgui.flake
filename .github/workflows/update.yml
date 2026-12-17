@@ -1,26 +1,40 @@
-name: Update `flake.lock`
+name: Update dzgui
 on:
   workflow_dispatch:
   schedule:
     - cron: '0 0 * * 0' # runs weekly on Sunday at 00:00
 
 jobs:
-  update_lockfile:
+  update:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@main
-      - name: Update flake.lock
-        uses: DeterminateSystems/update-flake-lock@main
+      - name: Update dzgui
+        id: update
+        run: |
+          nix shell nixpkgs#nix-update -c nix-update dzgui --flake
+          if git diff --quiet -- package.nix; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=$(nix eval --raw .#dzgui.version)" >> "$GITHUB_OUTPUT"
+          fi
+      # Only move nixpkgs together with a dzgui update, so its weekly bumps
+      # don't produce pull requests on their own.
+      - name: Update nixpkgs
+        if: steps.update.outputs.changed == 'true'
+        run: nix flake update nixpkgs
+      - name: Create pull request
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v6
         with:
-          # inputs: dzgui dzgui-testing # We'll see whether I want to limit the updates to dzgui
           token: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
-          pr-title: "Update flake.lock"
-          pr-assignees: jiriks74
-          pr-labels: |
-            flake.lock
+          branch: automated/update-dzgui-${{ steps.update.outputs.version }}
+          title: "Update dzgui to ${{ steps.update.outputs.version }}"
+          commit-message: "Update dzgui to ${{ steps.update.outputs.version }}"
+          assignees: jiriks74
+          labels: |
             automated
-      - name: Print PR number
-        run: echo Pull request number is ${{ steps.update.outputs.pull-request-number }}.
