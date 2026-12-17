@@ -1,79 +1,12 @@
 {
   "nodes": {
-    "a2sSrc": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1679346231,
-        "narHash": "sha256-cbXqDeVfAJyk5PeZWBSmi6G4ynYC3L34LFofKPdlwGo=",
-        "owner": "yepoleb",
-        "repo": "python-a2s",
-        "rev": "c7590ffa9a6d0c6912e17ceeab15b832a1090640",
-        "type": "github"
-      },
-      "original": {
-        "owner": "yepoleb",
-        "repo": "python-a2s",
-        "rev": "c7590ffa9a6d0c6912e17ceeab15b832a1090640",
-        "type": "github"
-      }
-    },
-    "dayzquerySrc": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1753658787,
-        "narHash": "sha256-mWNAtGPfmdW1ZxBrkRTqNkkw3zqbYeGvZrZKV9zu8vw=",
-        "owner": "yepoleb",
-        "repo": "dayzquery",
-        "rev": "a22a9f428cbe075d7dda62f78000296955eea92a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "yepoleb",
-        "repo": "dayzquery",
-        "type": "github"
-      }
-    },
-    "dzguiSrc": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1761792544,
-        "narHash": "sha256-o00Qon4lB/RICiHT/MI0hXUMmyctnYH469rOGB8V/HI=",
-        "ref": "dzgui",
-        "rev": "a1d14669c7139c764bf14fceeac9f26e7d38750d",
-        "revCount": 1161,
-        "type": "git",
-        "url": "https://codeberg.org/aclist/dztui"
-      },
-      "original": {
-        "ref": "dzgui",
-        "type": "git",
-        "url": "https://codeberg.org/aclist/dztui"
-      }
-    },
-    "dzguiSrc-testing": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1763741099,
-        "narHash": "sha256-+a/AzZiXDn8wRKGW4zlTBrp8S04ylGl0aq4Wd0PSIJM=",
-        "ref": "testing",
-        "rev": "4edf71aa0aadf797fe0a5c8d555ca419ad8cda46",
-        "revCount": 1306,
-        "type": "git",
-        "url": "https://codeberg.org/aclist/dztui"
-      },
-      "original": {
-        "ref": "testing",
-        "type": "git",
-        "url": "https://codeberg.org/aclist/dztui"
-      }
-    },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1764242076,
-        "narHash": "sha256-sKoIWfnijJ0+9e4wRvIgm/HgE27bzwQxcEmo2J/gNpI=",
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "2fad6eac6077f03fe109c4d4eb171cf96791faa4",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
         "type": "github"
       },
       "original": {
@@ -85,10 +18,6 @@
     },
     "root": {
       "inputs": {
-        "a2sSrc": "a2sSrc",
-        "dayzquerySrc": "dayzquerySrc",
-        "dzguiSrc": "dzguiSrc",
-        "dzguiSrc-testing": "dzguiSrc-testing",
         "nixpkgs": "nixpkgs"
       }
     }
