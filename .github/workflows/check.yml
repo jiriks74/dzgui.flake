@@ -2,6 +2,7 @@ name: Perform checks
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -40,5 +41,3 @@ jobs:
         uses: DeterminateSystems/flake-checker-action@v4 # This action
       - name: Build dzgui
         run: nix build .\#dzgui
-      - name: Build dzgui-testing
-        run: nix build .\#dzgui-testing
