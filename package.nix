@@ -13,14 +13,14 @@
 }: let
   py = python313.pkgs;
 
-  version = "7.0.0b32";
+  version = "7.0.0b33";
 
   # Fetch DZGUI at a release tag together with its git submodules, so the whole
   # application is pinned by a single revision and hash.
   dzgui-src = fetchgit {
     url = "https://github.com/aclist/dzgui";
     tag = version;
-    hash = "sha256-M1gK3XZ63oetSvcVmaxRbJSDC9cWEelQmHR0QlO4DqQ=";
+    hash = "sha256-uSCj+wlDw+HRo/P4gJWozUyz5ihgJIWRz3aWFM7snw0=";
   };
 
   # DZGUI vendors these two libraries as git submodules. Build them as regular
